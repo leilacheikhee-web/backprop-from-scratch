@@ -1,0 +1,54 @@
+{
+  "loss_numpy": 1.787645685451884,
+  "params": {
+    "W1": {
+      "shape": [
+        12,
+        20
+      ],
+      "rel_err_vs_finite_diff": 1.4303067399479227e-09,
+      "max_abs_diff_vs_torch": 6.938893903907228e-18
+    },
+    "b1": {
+      "shape": [
+        20
+      ],
+      "rel_err_vs_finite_diff": 8.246825585539017e-10,
+      "max_abs_diff_vs_torch": 3.469446951953614e-18
+    },
+    "W2": {
+      "shape": [
+        20,
+        15
+      ],
+      "rel_err_vs_finite_diff": 1.0847080635760252e-09,
+      "max_abs_diff_vs_torch": 6.938893903907228e-18
+    },
+    "b2": {
+      "shape": [
+        15
+      ],
+      "rel_err_vs_finite_diff": 6.535984679115335e-10,
+      "max_abs_diff_vs_torch": 1.3877787807814457e-17
+    },
+    "W3": {
+      "shape": [
+        15,
+        5
+      ],
+      "rel_err_vs_finite_diff": 6.180809645488148e-10,
+      "max_abs_diff_vs_torch": 1.3877787807814457e-17
+    },
+    "b3": {
+      "shape": [
+        5
+      ],
+      "rel_err_vs_finite_diff": 2.2243901689964575e-10,
+      "max_abs_diff_vs_torch": 5.551115123125783e-17
+    }
+  },
+  "loss_torch": 1.7876456854518845
+}
+worst relative error vs finite differences: 1.43e-09
+worst absolute difference vs PyTorch: 5.55e-17
+PASS

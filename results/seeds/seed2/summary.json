@@ -1,0 +1,23 @@
+{
+  "dataset": "scikit-learn digits (8x8), stratified 80/20 split",
+  "train_size": 1437,
+  "test_size": 360,
+  "layers": [
+    64,
+    128,
+    64,
+    10
+  ],
+  "epochs": 30,
+  "batch": 64,
+  "lr": 0.001,
+  "seed": 2,
+  "steps": 690,
+  "numpy_test_accuracy": 0.9777777777777777,
+  "numpy_train_seconds": 0.42,
+  "logistic_regression_test_accuracy": 0.9638888888888889,
+  "torch_test_accuracy": 0.9777777777777777,
+  "max_loss_diff_vs_torch": 4.440892098500626e-16,
+  "final_loss_numpy": 0.0036096894501161094,
+  "final_loss_torch": 0.003609689450116148
+}
