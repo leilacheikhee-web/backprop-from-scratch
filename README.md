@@ -1,6 +1,6 @@
 # Backprop from scratch
 
-A neural network in NumPy where every gradient is derived and written by hand, with no autograd. The hand-written gradients match finite differences to a relative error of 1.4e-9 and PyTorch autograd to 5.6e-17. Trained with the same starting weights and the same batches, the NumPy network and PyTorch stay within 8.9e-16 of each other in training loss over 690 Adam steps.
+A neural network in NumPy where every gradient is derived and written by hand, with no autograd, and its softmax + cross-entropy step written as a fused GPU kernel in Triton and CUDA. The hand-written gradients match finite differences to a relative error of 1.4e-9 and PyTorch autograd to 5.6e-17. Trained with the same starting weights and the same batches, the NumPy network and PyTorch stay within 8.9e-16 of each other in training loss over 690 Adam steps. On a Tesla T4, the fused kernel runs forward plus backward 2.4x to 2.9x faster than PyTorch and needs a third of its extra memory.
 
 ![NumPy and PyTorch loss curves](results/loss_curve.png)
 
@@ -12,6 +12,8 @@ A neural network in NumPy where every gradient is derived and written by hand, w
 | `gradcheck.py` | Checks every gradient against central finite differences and against PyTorch, in float64 |
 | `train.py` | Trains a 64-128-64-10 network on the scikit-learn digits set, and trains the same network in PyTorch for comparison |
 | `plot.py` | Draws the chart above from `results/loss_curve.csv` |
+| `gpu/fused_ce_triton.py`, `gpu/fused_ce.cu` | The fused softmax + cross-entropy kernel in Triton and in CUDA (part 2) |
+| `gpu/bench_fused_ce.py` | Checks both kernels against PyTorch and times them on a GPU |
 
 ## The math
 
@@ -68,11 +70,53 @@ The MLP is not meaningfully better than logistic regression here: 0.3 points is 
 - **Fusion.** `SoftmaxCrossEntropy` fuses two operations so the backward pass is one subtraction. A fused softmax plus cross-entropy kernel does the same on a GPU: one read of the logits, one write of `dZ`, and no probability tensor stored in between.
 - **Linear backward is two matrix multiplies.** `dW = x^T dY` and `dx = dY W^T` are what cuBLAS (CUDA), rocBLAS (ROCm) or a `tl.dot` loop in Triton compute in training, which is why the backward pass costs about twice the forward pass.
 
+## Part 2: the fused softmax + cross-entropy kernel on a GPU
+
+`gpu/` takes `SoftmaxCrossEntropy` from `nn.py` and writes it as one GPU kernel, twice: in Triton (`fused_ce_triton.py`) and in CUDA C++ (`fused_ce.cu`). Each kernel computes the loss and the gradient `(softmax(z) - onehot(y)) / N` together, so no softmax or log-softmax tensor is ever stored.
+
+![Fused cross-entropy speed-up on a T4](gpu/results/fused_ce.png)
+
+**How it works.** One program (Triton) or one block of 256 threads (CUDA) handles one row of logits:
+
+1. Read the row once, keeping a running max `m` and a running sum `d` of `exp(x - m)` (the online softmax update), so any vocab size works. Then `logsumexp = m + log(d)` and the row's loss is `logsumexp - z[y]`.
+2. Read the row again and write `(exp(z - logsumexp) - onehot(y)) / N` straight into the gradient. With `inplace=True` the gradient overwrites the logits.
+
+| Step | Triton | CUDA |
+|---|---|---|
+| Who owns a row | one program, `tl.program_id(0)` | one block, `blockIdx.x` |
+| Row max and sum | `tl.max` and `tl.sum` on each block of the row | each thread keeps its own (max, sum), merged with `__shfl_xor_sync` inside a warp, then through shared memory across warps |
+| Vocab larger than one block | a `for` loop over blocks of 4,096 | a strided loop, thread `t` takes columns `t, t + 256, ...` |
+
+**Results** on a free Colab Tesla T4 (`gpu/results/run_colab.txt`, `gpu/results/fused_ce.csv`). Random float32 logits. Each time is forward plus backward, the median of 20 runs, with the L2 cache cleared before each run. PyTorch is `F.cross_entropy` followed by `backward()`.
+
+| Rows x vocab | PyTorch | Triton | CUDA | Extra memory: PyTorch / fused / in place |
+|---|---|---|---|---|
+| 4,096 x 1,024 | 0.53 ms | 0.21 ms (2.5x) | 0.25 ms (2.1x) | 48 / 16 / 0 MB |
+| 4,096 x 4,096 | 2.00 ms | 0.83 ms (2.4x) | 0.83 ms (2.4x) | 192 / 64 / 0 MB |
+| 4,096 x 16,384 | 8.83 ms | 3.45 ms (2.6x) | 3.49 ms (2.5x) | 768 / 256 / 0 MB |
+| 4,096 x 32,000 (Llama 2 vocab) | 19.0 ms | 6.69 ms (2.8x) | 6.86 ms (2.8x) | 1,500 / 500 / 0 MB |
+| 2,048 x 128,256 (Llama 3 vocab) | 38.4 ms | 13.2 ms (2.9x) | 14.3 ms (2.7x) | 3,006 / 1,002 / 0 MB |
+
+- **Correct at every size.** The largest difference from PyTorch is 9.5e-7 in the loss and 1.0e-10 in any gradient entry, both at float32 rounding.
+- **2.4x to 2.9x faster in Triton, 2.1x to 2.8x in CUDA.** The fused kernels read the logits twice and write the gradient once, and they run at 233 to 243 GB/s (Triton) and 201 to 242 GB/s (CUDA), about 75% of the T4's 320 GB/s.
+- **A third of the memory.** PyTorch's path needs about three extra tensors the size of the logits during forward and backward. The fused kernel needs one, for the gradient, and none in place. At the Llama 3 vocab that is 3.0 GB against 1.0 GB or nothing.
+- **CUDA trails Triton at the small vocab.** At 1,024 columns each of the 256 CUDA threads handles only 4 numbers with scalar loads, while Triton loads the whole row as one block. This is likely the cause, but it is not measured.
+
+Run it on any CUDA GPU (the CUDA kernel builds on first use and needs `ninja`):
+
+```
+pip install torch triton ninja matplotlib
+cd gpu
+python bench_fused_ce.py
+python plot_fused_ce.py
+```
+
 ## Limits
 
 - Only Linear, ReLU and softmax with cross-entropy. No convolution, normalisation, dropout or attention yet.
-- CPU and float64 only, chosen so the comparison tests the math rather than rounding.
+- Part 1 runs on CPU in float64, chosen so the comparison tests the math rather than rounding.
 - The digits set is small. Accuracy numbers are a sanity check, not a benchmark.
+- The GPU kernels are float32 only, with no `ignore_index`, label smoothing or other reductions, and were measured on one T4 only. They are not compared with other fused kernels such as Liger Kernel.
 
 ## Run it
 
@@ -88,4 +132,4 @@ Tested with Python 3.13, NumPy 2.5.3, scikit-learn 1.10.0, PyTorch 2.16.0 and Ma
 ## Next
 
 1. Add layer normalisation and a single attention head, with their backward passes checked the same way.
-2. Write the fused softmax plus cross-entropy backward as a Triton kernel and as a CUDA kernel, and check them against `nn.py`.
+2. Add bfloat16 logits and `ignore_index` to the fused kernel, and run it on an AMD MI300X with ROCm.
