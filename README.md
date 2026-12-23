@@ -1,6 +1,6 @@
 # Backprop from scratch
 
-A neural network in NumPy where every gradient is derived and written by hand, with no autograd, and its softmax + cross-entropy step written as a fused GPU kernel in Triton and CUDA. The hand-written gradients match finite differences to a relative error of 1.4e-9 and PyTorch autograd to 5.6e-17. Trained with the same starting weights and the same batches, the NumPy network and PyTorch stay within 8.9e-16 of each other in training loss over 690 Adam steps. On a Tesla T4, the fused kernel runs forward plus backward 2.4x to 2.9x faster than PyTorch and needs a third of its extra memory.
+A neural network in NumPy where every gradient is derived and written by hand, with no autograd, and its softmax + cross-entropy step written as a fused GPU kernel in Triton and CUDA. The hand-written gradients match finite differences to a relative error of 1.4e-9 and PyTorch autograd to 5.6e-17. Trained with the same starting weights and the same batches, the NumPy network and PyTorch stay within 8.9e-16 of each other in training loss over 690 Adam steps. On a Tesla T4, the fused kernel runs forward plus backward 2.4x to 2.9x faster than PyTorch in Triton (2.1x to 2.8x in CUDA) and needs a third of the extra memory.
 
 ![NumPy and PyTorch loss curves](results/loss_curve.png)
 
