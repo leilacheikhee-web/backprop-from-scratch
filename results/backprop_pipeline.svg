@@ -1,0 +1,51 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='928' height='340' viewBox='0 0 928 340' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif'>
+<defs><marker id='a' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto'><path d='M0,0 L10,5 L0,10 z' fill='#475569'/></marker></defs>
+<rect width='928' height='340' rx='12' fill='#ffffff'/>
+<text x='24' y='36' font-size='18' font-weight='700' fill='#0f172a'>How the network and its gradients fit together</text>
+<line x1='124' y1='98' x2='152' y2='98' stroke='#475569' stroke-width='1.6' marker-end='url(#a)'/>
+<line x1='254' y1='98' x2='282' y2='98' stroke='#475569' stroke-width='1.6' marker-end='url(#a)'/>
+<line x1='364' y1='98' x2='392' y2='98' stroke='#475569' stroke-width='1.6' marker-end='url(#a)'/>
+<line x1='494' y1='98' x2='522' y2='98' stroke='#475569' stroke-width='1.6' marker-end='url(#a)'/>
+<line x1='604' y1='98' x2='632' y2='98' stroke='#475569' stroke-width='1.6' marker-end='url(#a)'/>
+<line x1='734' y1='98' x2='762' y2='98' stroke='#475569' stroke-width='1.6' marker-end='url(#a)'/>
+<line x1='834' y1='128' x2='834' y2='168' stroke='#475569' stroke-width='1.6' marker-end='url(#a)'/>
+<line x1='164' y1='216' x2='164' y2='248' stroke='#475569' stroke-width='1.6' marker-end='url(#a)'/>
+<line x1='464' y1='216' x2='464' y2='248' stroke='#475569' stroke-width='1.6' marker-end='url(#a)'/>
+<line x1='764' y1='216' x2='764' y2='248' stroke='#475569' stroke-width='1.6' stroke-dasharray='6 5' marker-end='url(#a)'/>
+<rect x='24' y='70' width='100' height='56' rx='8' fill='#f1f5f9' stroke='#94a3b8' stroke-width='1.4'/>
+<text x='74.0' y='94.0' text-anchor='middle' font-size='14' font-weight='700' fill='#0f172a'>Input x</text>
+<text x='74.0' y='112.0' text-anchor='middle' font-size='12' font-weight='400' fill='#334155'>N x 64</text>
+<rect x='154' y='70' width='100' height='56' rx='8' fill='#eef2ff' stroke='#6366f1' stroke-width='1.4'/>
+<text x='204.0' y='94.0' text-anchor='middle' font-size='14' font-weight='700' fill='#0f172a'>Linear</text>
+<text x='204.0' y='112.0' text-anchor='middle' font-size='12' font-weight='400' fill='#334155'>64 -&gt; 128</text>
+<rect x='284' y='70' width='80' height='56' rx='8' fill='#eef2ff' stroke='#6366f1' stroke-width='1.4'/>
+<text x='324.0' y='94.0' text-anchor='middle' font-size='14' font-weight='700' fill='#0f172a'>ReLU</text>
+<text x='324.0' y='112.0' text-anchor='middle' font-size='12' font-weight='400' fill='#334155'>mask saved</text>
+<rect x='394' y='70' width='100' height='56' rx='8' fill='#eef2ff' stroke='#6366f1' stroke-width='1.4'/>
+<text x='444.0' y='94.0' text-anchor='middle' font-size='14' font-weight='700' fill='#0f172a'>Linear</text>
+<text x='444.0' y='112.0' text-anchor='middle' font-size='12' font-weight='400' fill='#334155'>128 -&gt; 64</text>
+<rect x='524' y='70' width='80' height='56' rx='8' fill='#eef2ff' stroke='#6366f1' stroke-width='1.4'/>
+<text x='564.0' y='94.0' text-anchor='middle' font-size='14' font-weight='700' fill='#0f172a'>ReLU</text>
+<text x='564.0' y='112.0' text-anchor='middle' font-size='12' font-weight='400' fill='#334155'>mask saved</text>
+<rect x='634' y='70' width='100' height='56' rx='8' fill='#eef2ff' stroke='#6366f1' stroke-width='1.4'/>
+<text x='684.0' y='94.0' text-anchor='middle' font-size='14' font-weight='700' fill='#0f172a'>Linear</text>
+<text x='684.0' y='112.0' text-anchor='middle' font-size='12' font-weight='400' fill='#334155'>64 -&gt; 10</text>
+<rect x='764' y='70' width='140' height='56' rx='8' fill='#ecfdf5' stroke='#10b981' stroke-width='1.4'/>
+<text x='834.0' y='94.0' text-anchor='middle' font-size='14' font-weight='700' fill='#0f172a'>Softmax + CE</text>
+<text x='834.0' y='112.0' text-anchor='middle' font-size='12' font-weight='400' fill='#334155'>loss L</text>
+<rect x='24' y='170' width='880' height='44' rx='8' fill='#eef2ff' stroke='#6366f1' stroke-width='1.4'/>
+<text x='464.0' y='197.0' text-anchor='middle' font-size='14' font-weight='700' fill='#0f172a'>Backward, written by hand in nn.py:  dZ = (p - onehot(y)) / N,  dW = x^T dY,  db = sum dY,  dx = dY W^T</text>
+<rect x='24' y='250' width='280' height='60' rx='8' fill='#ecfdf5' stroke='#10b981' stroke-width='1.4'/>
+<text x='164.0' y='267.0' text-anchor='middle' font-size='14' font-weight='700' fill='#0f172a'>gradcheck.py</text>
+<text x='164.0' y='285.0' text-anchor='middle' font-size='12' font-weight='400' fill='#334155'>finite differences: 1.4e-9</text>
+<text x='164.0' y='303.0' text-anchor='middle' font-size='12' font-weight='400' fill='#334155'>PyTorch autograd: 5.6e-17</text>
+<rect x='334' y='250' width='260' height='60' rx='8' fill='#ecfdf5' stroke='#10b981' stroke-width='1.4'/>
+<text x='464.0' y='267.0' text-anchor='middle' font-size='14' font-weight='700' fill='#0f172a'>train.py + Adam</text>
+<text x='464.0' y='285.0' text-anchor='middle' font-size='12' font-weight='400' fill='#334155'>690 steps on digits</text>
+<text x='464.0' y='303.0' text-anchor='middle' font-size='12' font-weight='400' fill='#334155'>within 8.9e-16 of PyTorch</text>
+<rect x='624' y='250' width='280' height='60' rx='8' fill='#ecfdf5' stroke='#10b981' stroke-width='1.4'/>
+<text x='764.0' y='267.0' text-anchor='middle' font-size='14' font-weight='700' fill='#0f172a'>gpu/: fused softmax + CE</text>
+<text x='764.0' y='285.0' text-anchor='middle' font-size='12' font-weight='400' fill='#334155'>Triton 2.4x to 2.9x, CUDA 2.1x to 2.8x</text>
+<text x='764.0' y='303.0' text-anchor='middle' font-size='12' font-weight='400' fill='#334155'>faster than PyTorch on a T4</text>
+<text x='24' y='332' font-size='12' fill='#64748b'>The fused GPU kernel replaces the last step (dashed): softmax, loss and gradient in one pass over the logits.</text>
+</svg>

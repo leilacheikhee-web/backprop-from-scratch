@@ -4,6 +4,10 @@ A neural network in NumPy where every gradient is derived and written by hand, w
 
 ![NumPy and PyTorch loss curves](results/loss_curve.png)
 
+## How it fits together
+
+![Network and gradient pipeline](results/backprop_pipeline.svg)
+
 ## What is here
 
 | File | What it does |
